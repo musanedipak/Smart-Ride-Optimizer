@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Smart Ride Sharing · Pune</title>
+    <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="page">
+
+    <!-- ══════════════════════════════════════
+         LEFT PANEL
+    ══════════════════════════════════════ -->
+    <div class="left-panel">
+
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-icon">🚗</div>
+            <div>
+                <h1>Smart Ride Optimizer</h1>
+                <p class="subtitle">Pune · Dijkstra + Greedy Merge · DSAA Project</p>
+            </div>
+        </div>
+
+        <!-- ── STEP 1: VEHICLE ── -->
+        <div class="step-block">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <label class="field-label">Select Vehicle</label>
+                <div class="vcards">
+                    <div class="vcard sel" data-cap="2">
+                        <div class="vico">🛵</div>
+                        <div class="vnam">Bike</div>
+                        <div class="vcap"><span class="cap-num">2</span> seats</div>
+                    </div>
+                    <div class="vcard" data-cap="4">
+                        <div class="vico">🚗</div>
+                        <div class="vnam">Car</div>
+                        <div class="vcap"><span class="cap-num">4</span> seats</div>
+                    </div>
+                    <div class="vcard" data-cap="7">
+                        <div class="vico">🚐</div>
+                        <div class="vnam">Van</div>
+                        <div class="vcap"><span class="cap-num">7</span> seats</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── STEP 2: RIDE REQUESTS ── -->
+        <div class="step-block">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <label class="field-label">Add Ride Requests</label>
+                <div id="rides"></div>
+                <button class="btn-add" id="addRideBtn">＋ Add Ride Request</button>
+            </div>
+        </div>
+
+        <!-- ── STEP 3: DRIVER ASSIGNMENT (shown after rides added) ── -->
+        <div class="step-block" id="driverStep" style="display:none;">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <label class="field-label">⚡ Auto-Assigned Driver</label>
+
+                <div class="driver-card" id="driverCard">
+                    <div class="driver-avatar">🧑‍✈️</div>
+                    <div class="driver-details">
+                        <div class="driver-name" id="driverName">—</div>
+                        <div class="driver-meta" id="driverMeta">Computing nearest driver…</div>
+                    </div>
+                    <div class="driver-status-dot" id="driverDot"></div>
+                </div>
+
+                <!-- Route similarity + merge preview panel -->
+                <div class="merge-preview" id="mergePreview" style="display:none;">
+                    <div class="mp-title">Merge Analysis</div>
+                    <div class="mp-row">
+                        <span class="mp-label">Similarity</span>
+                        <div class="sim-wrap">
+                            <div class="sim-bar-bg">
+                                <div class="sim-bar-fill" id="simBarFill" style="width:0%"></div>
+                            </div>
+                            <span class="mp-val" id="simVal">0%</span>
+                        </div>
+                    </div>
+                    <div class="mp-row">
+                        <span class="mp-label">Merge</span>
+                        <span class="merge-pill" id="mergePill">—</span>
+                    </div>
+                    <div class="mp-row">
+                        <span class="mp-label">Individual</span>
+                        <span class="mp-val" id="previewIndiv">— km</span>
+                    </div>
+                    <div class="mp-row">
+                        <span class="mp-label">Merged</span>
+                        <span class="mp-val accent" id="previewMerged">— km</span>
+                    </div>
+                    <div class="mp-row">
+                        <span class="mp-label">Savings</span>
+                        <span class="mp-val green" id="savingsVal">— km</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── STEP 4: OPTIMIZE ── -->
+        <div class="step-block" id="optimizeStep" style="display:none;">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <button class="btn-run" id="runBtn">▶ Optimize &amp; Show Route</button>
+            </div>
+        </div>
+
+        <!-- ── RESULT CARDS (shown after optimize) ── -->
+        <div id="resultCards" style="display:none;">
+
+            <!-- STATUS BANNER -->
+            <div class="rc-status" id="rcStatus">
+                <span class="rc-status-icon" id="rcStatusIcon">●</span>
+                <span class="rc-status-text" id="rcStatusText">—</span>
+                <button class="btn-copy" onclick="copyOutput()" style="margin-left:auto;">⎘ Raw</button>
+            </div>
+
+            <!-- DISTANCE METRICS ROW -->
+            <div class="rc-metrics">
+                <div class="rc-metric-card" id="rcCardIndiv">
+                    <div class="rcm-val" id="rcIndiv">—</div>
+                    <div class="rcm-lbl">Individual km</div>
+                </div>
+                <div class="rc-metric-card accent" id="rcCardMerged">
+                    <div class="rcm-val" id="rcMerged">—</div>
+                    <div class="rcm-lbl">Merged km</div>
+                </div>
+                <div class="rc-metric-card green" id="rcCardSaved">
+                    <div class="rcm-val" id="rcSaved">—</div>
+                    <div class="rcm-lbl">Saved km</div>
+                </div>
+            </div>
+
+            <!-- FINAL ROUTE CARD -->
+            <div class="rc-card" id="rcRouteCard" style="display:none;">
+                <div class="rc-card-title">📍 Final Route</div>
+                <div class="rc-route-stops" id="rcRouteStops"></div>
+            </div>
+
+            <!-- SEPARATE RIDES CARD (not-merged case) -->
+            <div class="rc-card" id="rcSepCard" style="display:none;">
+                <div class="rc-card-title">🚗 Separate Rides</div>
+                <div id="rcSepList"></div>
+            </div>
+
+            <!-- REJECTED RIDES CARD -->
+            <div class="rc-card rc-card-rejected" id="rcRejCard" style="display:none;">
+                <div class="rc-card-title">🚫 Rejected Rides</div>
+                <div id="rcRejList"></div>
+            </div>
+
+            <!-- RAW OUTPUT (collapsible) -->
+            <div class="rc-raw-wrap">
+                <button class="rc-raw-toggle" id="rcRawToggle" onclick="toggleRawOutput()">
+                    ⌥ Show Raw Output
+                </button>
+                <pre id="output" style="display:none;"></pre>
+            </div>
+
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- ── NODE MANAGER (collapsible) ── -->
+        <div class="collapsible-section">
+            <button class="collapse-btn" id="nodeToggle" onclick="toggleNodes()">
+                <span>⊕ Manage City Nodes</span>
+                <span id="nodeCount" class="count-badge">10</span>
+            </button>
+            <div class="collapse-body" id="nodeBody" style="display:none;">
+
+                <!-- Existing nodes list -->
+                <div class="node-list" id="nodeList"></div>
+
+                <!-- Divider -->
+                <div class="node-form-divider">&#xFF0B; Add New City</div>
+
+                <!-- City name -->
+                <div class="node-form-row">
+                    <input type="text" id="nodeNameInput"
+                           placeholder="City name…"
+                           maxlength="28" autocomplete="off"/>
+                </div>
+
+                <!-- Dynamic connection rows -->
+                <div id="nodeConnList"></div>
+
+                <!-- Add connection button -->
+                <button class="btn-add-conn" id="addConnBtn" onclick="addConnectionRow()">
+                    ➕ Add Connection
+                </button>
+
+                <!-- Submit -->
+                <button class="btn-add-node" id="addNodeBtn">
+                    📍 Add City to Graph
+                </button>
+
+            </div>
+        </div>
+
+    </div><!-- /left-panel -->
+
+    <!-- ══════════════════════════════════════
+         RIGHT PANEL
+    ══════════════════════════════════════ -->
+    <div class="right-panel">
+
+        <div class="graph-bar">
+            <div class="graph-title-row">
+                <span class="graph-title">📍 Pune Road Network</span>
+                <div class="graph-actions">
+                    <button class="gbtn active" id="weightToggle" onclick="toggleWeights()">🔢 Weights ON</button>
+                    <button class="gbtn" onclick="resetView()">↺ Reset View</button>
+                </div>
+            </div>
+            <div class="legend">
+                <span class="li"><span class="ld" style="background:#ffd166;"></span>Driver</span>
+                <span class="li"><span class="ld" style="background:#38b6ff;"></span>Pickup</span>
+                <span class="li"><span class="ld" style="background:#ff6b6b;"></span>Drop</span>
+                <span class="li"><span class="ld" style="background:#00f5a0;"></span>Merged route</span>
+                <span class="li"><span class="ld" style="background:#ff6b6b;opacity:.55;"></span>Separate route</span>
+            </div>
+        </div>
+
+        <canvas id="gCanvas"></canvas>
+
+        <div class="status-bar" id="statusBar">
+            Hover a node to see distances &nbsp;|&nbsp; Complete steps on the left to optimize
+        </div>
+
+    </div><!-- /right-panel -->
+
+</div><!-- /page -->
+
+<div class="toast" id="toastEl"></div>
+
+<input type="hidden" id="cap" value="2"/>
+<script src="Script.js"></script>
+</body>
+</html>
